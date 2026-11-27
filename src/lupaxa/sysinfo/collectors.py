@@ -424,9 +424,8 @@ def collect_packages(mode: str = "fast") -> dict[str, Any]:
         if which("brew"):
             pkgs["brew_list"] = run_cmd("brew list --versions")
             pkgs["brew_cask_list"] = run_cmd("brew list --cask --versions")
-    elif sysname == "windows":
-        if which("choco"):
-            pkgs["choco_list_local"] = run_cmd("choco list -lo")
+    elif sysname == "windows" and which("choco"):
+        pkgs["choco_list_local"] = run_cmd("choco list -lo")
     return pkgs
 
 
