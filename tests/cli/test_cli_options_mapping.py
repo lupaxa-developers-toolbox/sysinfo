@@ -2,11 +2,7 @@
 
 from __future__ import annotations
 
-from lupaxa.sysinfo.cli import (
-    build_parser,
-    namespace_to_collect_options,
-    namespace_to_redact_options,
-)
+from lupaxa.sysinfo.cli import build_parser, namespace_to_collect_options, namespace_to_redact_options
 
 
 def test_cpu_flag_maps() -> None:

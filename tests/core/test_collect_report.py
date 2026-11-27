@@ -69,10 +69,7 @@ def test_unknown_kwarg_is_rejected_before_collection() -> None:
 def test_default_redaction_is_public_suffix_aware_when_available() -> None:
     """Default redaction turns on PSL awareness when ``tldextract`` is installed."""
     sample = {"schema_version": 1, "tool_version": "0.0.0", "basic": {}}
-    with (
-        patch("lupaxa.sysinfo.api.aggregate", return_value=sample),
-        patch("lupaxa.sysinfo.api.redact_data", return_value=sample) as redact,
-    ):
+    with patch("lupaxa.sysinfo.api.aggregate", return_value=sample), patch("lupaxa.sysinfo.api.redact_data", return_value=sample) as redact:
         collect_report(collect=CollectOptions())
     assert redact.call_args.kwargs["psl_aware"] is public_suffix_available()
 
@@ -80,10 +77,7 @@ def test_default_redaction_is_public_suffix_aware_when_available() -> None:
 def test_redact_true_matches_default_redaction() -> None:
     """``redact=True`` behaves the same as the default redaction options."""
     sample = {"schema_version": 1, "tool_version": "0.0.0", "basic": {}}
-    with (
-        patch("lupaxa.sysinfo.api.aggregate", return_value=sample),
-        patch("lupaxa.sysinfo.api.redact_data", return_value=sample) as redact,
-    ):
+    with patch("lupaxa.sysinfo.api.aggregate", return_value=sample), patch("lupaxa.sysinfo.api.redact_data", return_value=sample) as redact:
         collect_report(collect=CollectOptions(), redact=True)
     assert redact.call_args.kwargs["psl_aware"] is public_suffix_available()
 

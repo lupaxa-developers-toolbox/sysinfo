@@ -46,17 +46,7 @@ _EMAIL_RE = re.compile(r"\b[\w\.-]+@[\w\.-]+\.\w+\b")
 _POSIX_HOME_RE = re.compile(r"(?:(?:/Users|/home)/)[^/\s]+")
 _WIN_HOME_RE = re.compile(r"[A-Za-z]:\\\\Users\\\\[^\\\s]+")
 
-DEFAULT_SECRET_KEYS = (
-    "KEY",
-    "SECRET",
-    "TOKEN",
-    "PASS",
-    "PWD",
-    "COOKIE",
-    "AUTH",
-    "CREDENTIAL",
-    "BEARER",
-)
+DEFAULT_SECRET_KEYS = ("KEY", "SECRET", "TOKEN", "PASS", "PWD", "COOKIE", "AUTH", "CREDENTIAL", "BEARER")
 
 
 def _registered_domain(domain: str) -> str | None:
@@ -97,12 +87,7 @@ def _domain_tree_list_psl(domain: str) -> list[str]:
     return out
 
 
-def _build_redact_context(
-    data_basic: dict[str, Any] | None,
-    extra: dict[str, Any],
-    enable: dict[str, bool],
-    psl_aware: bool = False,
-) -> dict[str, Any]:
+def _build_redact_context(data_basic: dict[str, Any] | None, extra: dict[str, Any], enable: dict[str, bool], psl_aware: bool = False) -> dict[str, Any]:
     """Assemble the lookup tables ``_redact_string`` uses for a single run."""
     ctx: dict[str, Any] = {
         "enable": enable,
@@ -155,17 +140,12 @@ def _build_redact_context(
     return ctx
 
 
-def _apply_explicit_list(
-    s: str, items: Iterable[str] | None, placeholder: str, word_boundary: bool = False
-) -> str:
+def _apply_explicit_list(s: str, items: Iterable[str] | None, placeholder: str, word_boundary: bool = False) -> str:
     """Replace each literal value in ``items`` with ``placeholder``."""
     for val in list(items or []):
         if not val:
             continue
-        if word_boundary:
-            s = re.sub(rf"\b{re.escape(val)}\b", placeholder, s)
-        else:
-            s = re.sub(re.escape(val), placeholder, s, flags=re.IGNORECASE)
+        s = re.sub(rf"\b{re.escape(val)}\b", placeholder, s) if word_boundary else re.sub(re.escape(val), placeholder, s, flags=re.IGNORECASE)
     return s
 
 
@@ -274,10 +254,7 @@ def _redact_obj(obj: object, ctx: dict[str, Any]) -> object:
             # Secret handling: if key name looks secret and secrets enabled, mask value entirely
             if en["secrets"] and isinstance(k, str):
                 upperk = k.upper()
-                if any(
-                    sig in upperk
-                    for sig in (ctx["secret_key_signals"] | set(ctx["secret_keys_extra"]))
-                ):
+                if any(sig in upperk for sig in (ctx["secret_key_signals"] | set(ctx["secret_keys_extra"]))):
                     red[k] = PH_SECRET
                     continue
             red[_redact_string(k, ctx) if isinstance(k, str) else k] = _redact_obj(v, ctx)
@@ -285,9 +262,7 @@ def _redact_obj(obj: object, ctx: dict[str, Any]) -> object:
     return _redact_string(str(obj), ctx)
 
 
-def _load_custom_patterns(
-    paths: Sequence[str] | None, inline_patterns: Sequence[str] | None
-) -> list[re.Pattern[str]]:
+def _load_custom_patterns(paths: Sequence[str] | None, inline_patterns: Sequence[str] | None) -> list[re.Pattern[str]]:
     """Compile inline regexes and pattern files, skipping any that fail to compile."""
     compiled: list[re.Pattern[str]] = []
     for pat in inline_patterns or []:
@@ -305,22 +280,14 @@ def _load_custom_patterns(
                     try:
                         compiled.append(re.compile(line))
                     except Exception as e:
-                        print(
-                            f"[redact] invalid pattern in {path} skipped: {line} ({e})",
-                            file=sys.stderr,
-                        )
+                        print(f"[redact] invalid pattern in {path} skipped: {line} ({e})", file=sys.stderr)
         except Exception as e:
             print(f"[redact] could not read {path}: {e}", file=sys.stderr)
     return compiled
 
 
 def redact_data(
-    data: dict[str, Any],
-    enable: dict[str, bool],
-    extra: dict[str, Any],
-    custom_files: list[str] | None = None,
-    custom_inline: list[str] | None = None,
-    psl_aware: bool = False,
+    data: dict[str, Any], enable: dict[str, bool], extra: dict[str, Any], custom_files: list[str] | None = None, custom_inline: list[str] | None = None, psl_aware: bool = False
 ) -> dict[str, Any]:
     """Return a redacted copy of ``data`` for the enabled categories."""
     basic = data.get("basic", {})

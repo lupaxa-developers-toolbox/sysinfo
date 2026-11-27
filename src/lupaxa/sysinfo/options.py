@@ -25,31 +25,9 @@ SECTION_NAMES: tuple[str, ...] = (
     "env",
 )
 
-_CI_SECTIONS: tuple[str, ...] = (
-    "cpu",
-    "memory",
-    "disks",
-    "network",
-    "runtimes",
-    "packages",
-)
+_CI_SECTIONS: tuple[str, ...] = ("cpu", "memory", "disks", "network", "runtimes", "packages")
 
-_REDACT_CATEGORY_NAMES: tuple[str, ...] = (
-    "fqdns",
-    "hosts",
-    "users",
-    "homes",
-    "winhomes",
-    "emails",
-    "ipv4s",
-    "ipv6s",
-    "macs",
-    "secrets",
-    "custom",
-    "domains",
-    "domain_trees",
-    "subdomains",
-)
+_REDACT_CATEGORY_NAMES: tuple[str, ...] = ("fqdns", "hosts", "users", "homes", "winhomes", "emails", "ipv4s", "ipv6s", "macs", "secrets", "custom", "domains", "domain_trees", "subdomains")
 
 
 @dataclass

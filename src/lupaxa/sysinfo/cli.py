@@ -9,24 +9,9 @@ import sys
 from types import FrameType
 from typing import Any
 
-from lupaxa.sysinfo import (
-    CollectOptions,
-    RedactOptions,
-    collect_report,
-    public_suffix_available,
-    set_strict_missing,
-)
+from lupaxa.sysinfo import CollectOptions, RedactOptions, collect_report, public_suffix_available, set_strict_missing
 
-from .export import (
-    dumps_json,
-    dumps_xml,
-    dumps_yaml,
-    export_html,
-    pretty_print_summary,
-    save_json_file,
-    save_xml_file,
-    save_yaml_file,
-)
+from .export import dumps_json, dumps_xml, dumps_yaml, export_html, pretty_print_summary, save_json_file, save_xml_file, save_yaml_file
 from .spinner import Spinner
 from .version import __version__
 
@@ -44,14 +29,7 @@ def apply_profile(args: argparse.Namespace) -> None:
     if profile == "minimal":
         args.no_spinner = True
     elif profile == "ci":
-        for on_attr, no_attr in (
-            ("cpu", "no_cpu"),
-            ("memory", "no_memory"),
-            ("disks", "no_disks"),
-            ("network", "no_network"),
-            ("runtimes", "no_runtimes"),
-            ("packages", "no_packages"),
-        ):
+        for on_attr, no_attr in (("cpu", "no_cpu"), ("memory", "no_memory"), ("disks", "no_disks"), ("network", "no_network"), ("runtimes", "no_runtimes"), ("packages", "no_packages")):
             _set_true_if_unset(args, on_attr, no_attr)
         args.no_spinner = True
         args.strict_missing = True
@@ -120,258 +98,86 @@ def namespace_to_collect_options(args: argparse.Namespace) -> CollectOptions:
 
 def build_parser() -> argparse.ArgumentParser:
     """Build the sysinfo command-line parser."""
-    parser = argparse.ArgumentParser(
-        description="Collect system info (cross-platform) — modular sections + granular redaction"
-    )
+    parser = argparse.ArgumentParser(description="Collect system info (cross-platform) — modular sections + granular redaction")
 
-    parser.add_argument(
-        "--profile",
-        choices=["minimal", "ci", "support"],
-        help="Preset of sensible flags you can still override.",
-    )
+    parser.add_argument("--profile", choices=["minimal", "ci", "support"], help="Preset of sensible flags you can still override.")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
 
-    parser.add_argument(
-        "--all", action="store_true", help="Enable all sections except basic and environment."
-    )
+    parser.add_argument("--all", action="store_true", help="Enable all sections except basic and environment.")
     parser.add_argument("--cpu", action="store_true", help="Include CPU info.")
     parser.add_argument("--no-cpu", action="store_true", help="Disable CPU info.")
     parser.add_argument("--memory", action="store_true", help="Include memory info.")
     parser.add_argument("--no-memory", action="store_true", help="Disable memory info.")
     parser.add_argument("--disks", action="store_true", help="Include disk info.")
     parser.add_argument("--no-disks", action="store_true", help="Disable disk info.")
-    parser.add_argument(
-        "--network", action="store_true", help="Include network interfaces and routes."
-    )
+    parser.add_argument("--network", action="store_true", help="Include network interfaces and routes.")
     parser.add_argument("--no-network", action="store_true", help="Disable network info.")
-    parser.add_argument(
-        "--listening-ports",
-        dest="listening_ports",
-        action="store_true",
-        help="Include listening ports.",
-    )
-    parser.add_argument(
-        "--no-listening-ports",
-        dest="no_listening_ports",
-        action="store_true",
-        help="Disable listening ports.",
-    )
+    parser.add_argument("--listening-ports", dest="listening_ports", action="store_true", help="Include listening ports.")
+    parser.add_argument("--no-listening-ports", dest="no_listening_ports", action="store_true", help="Disable listening ports.")
     parser.add_argument("--processes", action="store_true", help="Include top processes by memory.")
     parser.add_argument("--no-processes", action="store_true", help="Disable processes section.")
     parser.add_argument("--firewall", action="store_true", help="Include firewall summary.")
     parser.add_argument("--no-firewall", action="store_true", help="Disable firewall summary.")
-    parser.add_argument(
-        "--firewall-prefer",
-        choices=["auto", "nft", "iptables"],
-        default="auto",
-        help="Linux firewall preference.",
-    )
-    parser.add_argument(
-        "--runtimes",
-        action="store_true",
-        help="Include installed runtimes (Java/.NET/Python/Ruby/Node).",
-    )
+    parser.add_argument("--firewall-prefer", choices=["auto", "nft", "iptables"], default="auto", help="Linux firewall preference.")
+    parser.add_argument("--runtimes", action="store_true", help="Include installed runtimes (Java/.NET/Python/Ruby/Node).")
     parser.add_argument("--no-runtimes", action="store_true", help="Disable runtimes.")
     parser.add_argument("--gpu", action="store_true", help="Include GPU/driver info.")
     parser.add_argument("--no-gpu", action="store_true", help="Disable GPU info.")
-    parser.add_argument(
-        "--packages",
-        action="store_true",
-        help="Include system packages, per-user packages, and user RubyGems.",
-    )
+    parser.add_argument("--packages", action="store_true", help="Include system packages, per-user packages, and user RubyGems.")
     parser.add_argument("--no-packages", action="store_true", help="Disable packages.")
-    parser.add_argument(
-        "--packages-mode",
-        choices=["fast", "full"],
-        default="fast",
-        help="System package collection mode.",
-    )
-    parser.add_argument(
-        "--brew-taps",
-        metavar="CSV",
-        help="Homebrew taps to include (e.g. homebrew/core,hashicorp/tap).",
-    )
+    parser.add_argument("--packages-mode", choices=["fast", "full"], default="fast", help="System package collection mode.")
+    parser.add_argument("--brew-taps", metavar="CSV", help="Homebrew taps to include (e.g. homebrew/core,hashicorp/tap).")
 
     parser.add_argument("--services", action="store_true", help="Include services / startup info.")
-    parser.add_argument(
-        "--no-services", action="store_true", help="Disable services / startup info."
-    )
-    parser.add_argument(
-        "--hosts-dns", dest="hosts_dns", action="store_true", help="Include hosts and DNS info."
-    )
-    parser.add_argument(
-        "--no-hosts-dns",
-        dest="no_hosts_dns",
-        action="store_true",
-        help="Disable hosts and DNS info.",
-    )
+    parser.add_argument("--no-services", action="store_true", help="Disable services / startup info.")
+    parser.add_argument("--hosts-dns", dest="hosts_dns", action="store_true", help="Include hosts and DNS info.")
+    parser.add_argument("--no-hosts-dns", dest="no_hosts_dns", action="store_true", help="Disable hosts and DNS info.")
     parser.add_argument("--logs", action="store_true", help="Include logs overview.")
     parser.add_argument("--no-logs", action="store_true", help="Disable logs overview.")
     parser.add_argument("--storage", action="store_true", help="Include storage and mounts.")
     parser.add_argument("--no-storage", action="store_true", help="Disable storage and mounts.")
-    parser.add_argument(
-        "--hardware-extra",
-        dest="hardware_extra",
-        action="store_true",
-        help="Include extra hardware probes.",
-    )
-    parser.add_argument(
-        "--no-hardware-extra",
-        dest="no_hardware_extra",
-        action="store_true",
-        help="Disable extra hardware probes.",
-    )
-    parser.add_argument(
-        "--pkg-layout",
-        dest="pkg_layout",
-        action="store_true",
-        help="Include package manager layout paths.",
-    )
-    parser.add_argument(
-        "--no-pkg-layout",
-        dest="no_pkg_layout",
-        action="store_true",
-        help="Disable package manager layout.",
-    )
-    parser.add_argument(
-        "--env",
-        action="store_true",
-        help="Include environment variables (NOT included in --all).",
-    )
+    parser.add_argument("--hardware-extra", dest="hardware_extra", action="store_true", help="Include extra hardware probes.")
+    parser.add_argument("--no-hardware-extra", dest="no_hardware_extra", action="store_true", help="Disable extra hardware probes.")
+    parser.add_argument("--pkg-layout", dest="pkg_layout", action="store_true", help="Include package manager layout paths.")
+    parser.add_argument("--no-pkg-layout", dest="no_pkg_layout", action="store_true", help="Disable package manager layout.")
+    parser.add_argument("--env", action="store_true", help="Include environment variables (NOT included in --all).")
     parser.add_argument("--no-env", action="store_true", help="Disable environment section.")
 
-    parser.add_argument(
-        "--output",
-        choices=["json", "yaml", "xml", "summary", "both"],
-        default="json",
-        help="What to print to stdout.",
-    )
+    parser.add_argument("--output", choices=["json", "yaml", "xml", "summary", "both"], default="json", help="What to print to stdout.")
     parser.add_argument("--json", metavar="PATH", help="Also save JSON to this file.")
     parser.add_argument("--yaml", metavar="PATH", help="Also save YAML to this file.")
     parser.add_argument("--xml", metavar="PATH", help="Also save XML to this file.")
     parser.add_argument("--html", metavar="PATH", help="Also save compact HTML to this file.")
     parser.add_argument("--no-spinner", action="store_true", help="Disable progress spinner.")
-    parser.add_argument(
-        "--strict-missing",
-        action="store_true",
-        help="Normalize missing tools to {'ok':false,'stderr':'not found'}.",
-    )
+    parser.add_argument("--strict-missing", action="store_true", help="Normalize missing tools to {'ok':false,'stderr':'not found'}.")
 
-    parser.add_argument(
-        "--public-suffix-aware",
-        action="store_true",
-        help="Force PSL-aware domain logic ON (if tldextract is available).",
-    )
-    parser.add_argument(
-        "--no-public-suffix-aware", action="store_true", help="Force PSL-aware domain logic OFF."
-    )
+    parser.add_argument("--public-suffix-aware", action="store_true", help="Force PSL-aware domain logic ON (if tldextract is available).")
+    parser.add_argument("--no-public-suffix-aware", action="store_true", help="Force PSL-aware domain logic OFF.")
 
-    parser.add_argument(
-        "--redact-all",
-        action="store_true",
-        help="Enable all redaction categories (including domain categories).",
-    )
+    parser.add_argument("--redact-all", action="store_true", help="Enable all redaction categories (including domain categories).")
     parser.add_argument("--redact", action="store_true", help=argparse.SUPPRESS)
-    for category in (
-        "fqdns",
-        "hosts",
-        "users",
-        "homes",
-        "winhomes",
-        "emails",
-        "ipv4s",
-        "ipv6s",
-        "macs",
-        "secrets",
-        "custom",
-        "domains",
-        "domain-trees",
-        "subdomains",
-    ):
-        parser.add_argument(
-            f"--redact-{category}", action="store_true", help=f"Enable redaction for {category}."
-        )
-        parser.add_argument(
-            f"--no-redact-{category}",
-            action="store_true",
-            help=f"Disable redaction for {category}.",
-        )
+    for category in ("fqdns", "hosts", "users", "homes", "winhomes", "emails", "ipv4s", "ipv6s", "macs", "secrets", "custom", "domains", "domain-trees", "subdomains"):
+        parser.add_argument(f"--redact-{category}", action="store_true", help=f"Enable redaction for {category}.")
+        parser.add_argument(f"--no-redact-{category}", action="store_true", help=f"Disable redaction for {category}.")
     parser.add_argument("--no-redact-domain", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--no-redact-domain-tree", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--no-redact-subdomain", action="store_true", help=argparse.SUPPRESS)
 
-    parser.add_argument(
-        "--redact-fqdn", action="append", default=[], help="Add FQDN to redact (repeatable)."
-    )
-    parser.add_argument(
-        "--redact-host", action="append", default=[], help="Add hostname to redact (repeatable)."
-    )
-    parser.add_argument(
-        "--redact-user", action="append", default=[], help="Add username to redact (repeatable)."
-    )
-    parser.add_argument(
-        "--redact-home",
-        action="append",
-        default=[],
-        help="Add POSIX home path to redact (repeatable).",
-    )
-    parser.add_argument(
-        "--redact-winhome",
-        action="append",
-        default=[],
-        help="Add Windows home path to redact (repeatable).",
-    )
-    parser.add_argument(
-        "--redact-email", action="append", default=[], help="Add email to redact (repeatable)."
-    )
-    parser.add_argument(
-        "--redact-ipv4",
-        action="append",
-        default=[],
-        help="Add IPv4 address to redact (repeatable).",
-    )
-    parser.add_argument(
-        "--redact-ipv6",
-        action="append",
-        default=[],
-        help="Add IPv6 address to redact (repeatable).",
-    )
-    parser.add_argument(
-        "--redact-mac", action="append", default=[], help="Add MAC address to redact (repeatable)."
-    )
-    parser.add_argument(
-        "--redact-domain",
-        action="append",
-        default=[],
-        help="Add domain suffix to redact (repeatable).",
-    )
-    parser.add_argument(
-        "--redact-domain-tree",
-        action="append",
-        default=[],
-        help="Add domain and its parents to redact (repeatable).",
-    )
-    parser.add_argument(
-        "--redact-subdomain",
-        action="append",
-        default=[],
-        help="Add base domain whose subdomains are redacted (repeatable).",
-    )
-    parser.add_argument(
-        "--redact-secret-key",
-        action="append",
-        default=[],
-        help="Additional environment variable names to treat as secrets.",
-    )
-    parser.add_argument(
-        "--redact-rx", action="append", default=[], help="Custom regex to redact (repeatable)."
-    )
-    parser.add_argument(
-        "--redact-file",
-        action="append",
-        default=[],
-        help="File containing regexes to redact (repeatable).",
-    )
+    parser.add_argument("--redact-fqdn", action="append", default=[], help="Add FQDN to redact (repeatable).")
+    parser.add_argument("--redact-host", action="append", default=[], help="Add hostname to redact (repeatable).")
+    parser.add_argument("--redact-user", action="append", default=[], help="Add username to redact (repeatable).")
+    parser.add_argument("--redact-home", action="append", default=[], help="Add POSIX home path to redact (repeatable).")
+    parser.add_argument("--redact-winhome", action="append", default=[], help="Add Windows home path to redact (repeatable).")
+    parser.add_argument("--redact-email", action="append", default=[], help="Add email to redact (repeatable).")
+    parser.add_argument("--redact-ipv4", action="append", default=[], help="Add IPv4 address to redact (repeatable).")
+    parser.add_argument("--redact-ipv6", action="append", default=[], help="Add IPv6 address to redact (repeatable).")
+    parser.add_argument("--redact-mac", action="append", default=[], help="Add MAC address to redact (repeatable).")
+    parser.add_argument("--redact-domain", action="append", default=[], help="Add domain suffix to redact (repeatable).")
+    parser.add_argument("--redact-domain-tree", action="append", default=[], help="Add domain and its parents to redact (repeatable).")
+    parser.add_argument("--redact-subdomain", action="append", default=[], help="Add base domain whose subdomains are redacted (repeatable).")
+    parser.add_argument("--redact-secret-key", action="append", default=[], help="Additional environment variable names to treat as secrets.")
+    parser.add_argument("--redact-rx", action="append", default=[], help="Custom regex to redact (repeatable).")
+    parser.add_argument("--redact-file", action="append", default=[], help="File containing regexes to redact (repeatable).")
     return parser
 
 
@@ -386,25 +192,7 @@ def _resolve_redaction(args: argparse.Namespace) -> tuple[dict[str, bool], dict[
             enabled = False
         return enabled
 
-    enable = {
-        name: resolve(name)
-        for name in (
-            "fqdns",
-            "hosts",
-            "users",
-            "homes",
-            "winhomes",
-            "emails",
-            "ipv4s",
-            "ipv6s",
-            "macs",
-            "secrets",
-            "custom",
-            "domains",
-            "domain_trees",
-            "subdomains",
-        )
-    }
+    enable = {name: resolve(name) for name in ("fqdns", "hosts", "users", "homes", "winhomes", "emails", "ipv4s", "ipv6s", "macs", "secrets", "custom", "domains", "domain_trees", "subdomains")}
     extra = {
         "fqdns": args.redact_fqdn or [],
         "hosts": args.redact_host or [],
@@ -429,14 +217,7 @@ def namespace_to_redact_options(args: argparse.Namespace) -> RedactOptions:
     custom_files = list(args.redact_file or [])
     custom_inline = list(args.redact_rx or [])
     psl_aware = public_suffix_available() and not args.no_public_suffix_aware
-    return RedactOptions(
-        enabled=bool(any(enable.values()) or custom_files or custom_inline),
-        **enable,
-        extra=extra,
-        custom_files=custom_files,
-        custom_inline=custom_inline,
-        psl_aware=psl_aware,
-    )
+    return RedactOptions(enabled=bool(any(enable.values()) or custom_files or custom_inline), **enable, extra=extra, custom_files=custom_files, custom_inline=custom_inline, psl_aware=psl_aware)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -451,10 +232,7 @@ def main(argv: list[str] | None = None) -> None:
     normalize_redact_aliases(args)
 
     if args.public_suffix_aware and not public_suffix_available():
-        print(
-            "[notice] --public-suffix-aware requested but tldextract not available; falling back.",
-            file=sys.stderr,
-        )
+        print("[notice] --public-suffix-aware requested but tldextract not available; falling back.", file=sys.stderr)
 
     collect = namespace_to_collect_options(args)
     redact = namespace_to_redact_options(args)

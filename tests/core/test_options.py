@@ -4,11 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from lupaxa.sysinfo.options import (
-    CollectOptions,
-    apply_profile_to_collect,
-    collect_options_to_aggregate_opts,
-)
+from lupaxa.sysinfo.options import CollectOptions, apply_profile_to_collect, collect_options_to_aggregate_opts
 
 
 def test_cpu_memory_only() -> None:

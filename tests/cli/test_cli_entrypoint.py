@@ -49,12 +49,7 @@ def test_sysinfo_console_script_version() -> None:
 
 def test_package_main_entry() -> None:
     """``python -m lupaxa.sysinfo`` reports the package version."""
-    proc = subprocess.run(
-        [sys.executable, "-m", "lupaxa.sysinfo", "--version"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    proc = subprocess.run([sys.executable, "-m", "lupaxa.sysinfo", "--version"], capture_output=True, text=True, check=False)
     assert proc.returncode == 0, proc.stderr
     out = (proc.stdout or "") + (proc.stderr or "")
     assert __version__ in out
@@ -69,9 +64,7 @@ def test_package_main_entry() -> None:
         ("--html", "export_html"),
     ],
 )
-def test_cli_exits_nonzero_when_report_write_fails(
-    monkeypatch: pytest.MonkeyPatch, option: str, writer_name: str
-) -> None:
+def test_cli_exits_nonzero_when_report_write_fails(monkeypatch: pytest.MonkeyPatch, option: str, writer_name: str) -> None:
     """A failed report write makes the CLI exit with status 1."""
     monkeypatch.setattr(cli_mod, "collect_report", lambda **_kwargs: {"basic": {}})
     monkeypatch.setattr(cli_mod, writer_name, lambda _data, _path: False)

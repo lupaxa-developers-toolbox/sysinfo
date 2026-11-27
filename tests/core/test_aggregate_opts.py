@@ -49,10 +49,7 @@ def test_aggregate_includes_schema_and_tool_version() -> None:
 
 def test_aggregate_calls_env_only_when_requested() -> None:
     """The environment collector runs only when its option is enabled."""
-    with (
-        patch.object(collectors, "basic_info", return_value={}),
-        patch.object(collectors, "env_and_misc", return_value={"ENV": "1"}) as env_mock,
-    ):
+    with patch.object(collectors, "basic_info", return_value={}), patch.object(collectors, "env_and_misc", return_value={"ENV": "1"}) as env_mock:
         data = collectors.aggregate(_opts(env=False))
         env_mock.assert_not_called()
         assert "env" not in data
@@ -64,12 +61,7 @@ def test_aggregate_calls_env_only_when_requested() -> None:
 
 def test_aggregate_wires_services_when_enabled() -> None:
     """The services collector result is attached under the ``services`` key."""
-    with (
-        patch.object(collectors, "basic_info", return_value={}),
-        patch.object(
-            collectors, "services_and_startup", return_value={"ok": True}
-        ) as services_mock,
-    ):
+    with patch.object(collectors, "basic_info", return_value={}), patch.object(collectors, "services_and_startup", return_value={"ok": True}) as services_mock:
         data = collectors.aggregate(_opts(services=True))
         services_mock.assert_called_once()
         assert data["services"] == {"ok": True}

@@ -20,12 +20,7 @@ def _is_xml_1_0_char(codepoint: int) -> bool:
     Collector output can contain terminal escapes and NULs that would otherwise
     produce ill-formed documents; those codepoints are rejected here.
     """
-    return (
-        codepoint in (0x9, 0xA, 0xD)
-        or 0x20 <= codepoint <= 0xD7FF
-        or 0xE000 <= codepoint <= 0xFFFD
-        or 0x10000 <= codepoint <= 0x10FFFF
-    )
+    return codepoint in (0x9, 0xA, 0xD) or 0x20 <= codepoint <= 0xD7FF or 0xE000 <= codepoint <= 0xFFFD or 0x10000 <= codepoint <= 0x10FFFF
 
 
 def _sanitize_xml_text(text: str) -> str:

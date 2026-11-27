@@ -91,9 +91,7 @@ def not_found() -> dict[str, Any]:
 def basic_info() -> dict[str, Any]:
     """Collect host identity, platform, and boot-time details."""
     info: dict[str, Any] = {}
-    info["timestamp_utc"] = (
-        datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
-    )
+    info["timestamp_utc"] = datetime.datetime.now(datetime.UTC).isoformat().replace("+00:00", "Z")
     info["hostname"] = socket.gethostname()
     info["fqdn"] = socket.getfqdn()
     info["platform"] = platform.system()
@@ -153,9 +151,7 @@ def disks_info() -> dict[str, Any]:
         )
     try:
         di = psutil.disk_io_counters(perdisk=True)
-        info["disk_io_counters"] = (
-            {k: v._asdict() for k, v in di.items()} if di is not None else None
-        )
+        info["disk_io_counters"] = {k: v._asdict() for k, v in di.items()} if di is not None else None
     except Exception:
         info["disk_io_counters"] = None
     return info
@@ -202,11 +198,7 @@ def listening_ports() -> list[dict[str, Any]] | dict[str, str]:
                 out.append(
                     {
                         "laddr": f"{c.laddr.ip}:{c.laddr.port}" if c.laddr else None,
-                        "raddr": (
-                            f"{getattr(c.raddr, 'ip', None)}:{getattr(c.raddr, 'port', None)}"
-                        )
-                        if c.raddr
-                        else None,
+                        "raddr": (f"{getattr(c.raddr, 'ip', None)}:{getattr(c.raddr, 'port', None)}") if c.raddr else None,
                         "pid": c.pid,
                         "fd": getattr(c, "fd", None),
                         "type": getattr(c, "type", None),
@@ -251,10 +243,7 @@ def services_and_startup() -> dict[str, Any] | None:
     if sysname == "darwin":
         return run_cmd("launchctl list")
     if sysname == "windows":
-        return run_cmd(
-            'powershell -Command "Get-Service | '
-            'Select-Object Name,Status,StartType | ConvertTo-Json"'
-        )
+        return run_cmd('powershell -Command "Get-Service | Select-Object Name,Status,StartType | ConvertTo-Json"')
     return None
 
 
@@ -298,15 +287,11 @@ def linux_firewall_preference(dinfo: dict[str, Any] | None) -> str:
     return "nft"
 
 
-def firewall_rules(
-    firewall_prefer: str = "auto", distro_info: dict[str, Any] | None = None
-) -> dict[str, Any]:
+def firewall_rules(firewall_prefer: str = "auto", distro_info: dict[str, Any] | None = None) -> dict[str, Any]:
     """Collect the active firewall ruleset for the current platform."""
     sysname = platform.system().lower()
     if sysname == "linux":
-        pref = (
-            linux_firewall_preference(distro_info) if firewall_prefer == "auto" else firewall_prefer
-        )
+        pref = linux_firewall_preference(distro_info) if firewall_prefer == "auto" else firewall_prefer
         result: dict[str, Any] = {"preference": pref}
         if pref == "nft":
             result["nft_ruleset"] = run_cmd("nft list ruleset")
@@ -314,31 +299,19 @@ def firewall_rules(
                 result["iptables_version"] = run_cmd("iptables -V")
                 result["iptables_filter"] = run_cmd("iptables -L -n --line-numbers || true")
         else:
-            result["iptables_version"] = (
-                run_cmd("iptables -V")
-                if which("iptables")
-                else (
-                    not_found() if STRICT_MISSING else {"ok": False, "stderr": "iptables not found"}
-                )
-            )
+            result["iptables_version"] = run_cmd("iptables -V") if which("iptables") else (not_found() if STRICT_MISSING else {"ok": False, "stderr": "iptables not found"})
             result["iptables_filter"] = run_cmd("iptables -L -n --line-numbers || true")
             if which("nft"):
                 result["nft_ruleset"] = run_cmd("nft list ruleset")
         if which("update-alternatives"):
-            result["alternatives_iptables"] = run_cmd(
-                "update-alternatives --display iptables || true"
-            )
+            result["alternatives_iptables"] = run_cmd("update-alternatives --display iptables || true")
         return result
     if sysname == "darwin":
         return {"pf_rules": run_cmd("pfctl -sr || true")}
     if sysname == "windows":
         return {
             "netsh": run_cmd("netsh advfirewall firewall show rule name=all"),
-            "powershell_GetNetFirewallRule": run_cmd(
-                'powershell -Command "Get-NetFirewallRule -PolicyStore ActiveStore | '
-                "Select-Object Name,DisplayName,Enabled,Direction,Action | "
-                'ConvertTo-Json"'
-            ),
+            "powershell_GetNetFirewallRule": run_cmd('powershell -Command "Get-NetFirewallRule -PolicyStore ActiveStore | Select-Object Name,DisplayName,Enabled,Direction,Action | ConvertTo-Json"'),
         }
     return {"ok": False, "stderr": f"unsupported platform: {sysname}"}
 
@@ -349,13 +322,7 @@ def firewall_rules(
 def hosts_and_dns() -> dict[str, Any]:
     """Collect the hosts file and the platform's DNS resolver configuration."""
     out: dict[str, Any] = {}
-    hosts_path = (
-        "/etc/hosts"
-        if platform.system().lower() != "windows"
-        else os.path.join(
-            os.environ.get("SYSTEMROOT", "C:\\Windows"), "System32\\drivers\\etc\\hosts"
-        )
-    )
+    hosts_path = "/etc/hosts" if platform.system().lower() != "windows" else os.path.join(os.environ.get("SYSTEMROOT", "C:\\Windows"), "System32\\drivers\\etc\\hosts")
     try:
         with open(hosts_path, encoding="utf-8", errors="ignore") as f:
             out["hosts"] = f.read()
@@ -387,14 +354,9 @@ def logs_overview(limit_lines: int = 200) -> dict[str, Any]:
                 out[f] = run_cmd(f"tail -n {limit_lines} {f}")
     elif sysname == "darwin":
         if which("log"):
-            out["log_show"] = run_cmd(
-                "log show --style syslog --last 1d --info --debug "
-                f"--style json | tail -n {limit_lines}"
-            )
+            out["log_show"] = run_cmd(f"log show --style syslog --last 1d --info --debug --style json | tail -n {limit_lines}")
     elif sysname == "windows":
-        out["event_query"] = run_cmd(
-            'powershell -Command "Get-EventLog -LogName System -Newest 200 | ConvertTo-Json"'
-        )
+        out["event_query"] = run_cmd('powershell -Command "Get-EventLog -LogName System -Newest 200 | ConvertTo-Json"')
     return out
 
 
@@ -403,15 +365,7 @@ def env_and_misc() -> dict[str, Any]:
     out: dict[str, Any] = {}
     out["env"] = dict(os.environ)
     out["timezone"] = run_cmd("timedatectl status || date")
-    out["uptime"] = (
-        run_cmd("uptime")
-        if which("uptime")
-        else {
-            "stdout": str(
-                datetime.datetime.now() - datetime.datetime.fromtimestamp(psutil.boot_time())
-            )
-        }
-    )
+    out["uptime"] = run_cmd("uptime") if which("uptime") else {"stdout": str(datetime.datetime.now() - datetime.datetime.fromtimestamp(psutil.boot_time()))}
     out["mounted_filesystems"] = run_cmd("mount") if which("mount") else None
     out["arp"] = run_cmd("arp -a")
     return out
@@ -434,28 +388,14 @@ def hardware_extra() -> dict[str, Any]:
     sysname = platform.system().lower()
     info: dict[str, Any] = {}
     if sysname == "linux":
-        info["lscpu"] = (
-            run_cmd("lscpu")
-            if which("lscpu")
-            else (not_found() if STRICT_MISSING else {"ok": False, "stderr": "lscpu not found"})
-        )
-        info["lspci"] = (
-            run_cmd("lspci -nnk || true")
-            if which("lspci")
-            else (not_found() if STRICT_MISSING else {"ok": False, "stderr": "lspci not found"})
-        )
-        info["dmidecode"] = (
-            run_cmd("dmidecode -t system || true")
-            if which("dmidecode")
-            else (not_found() if STRICT_MISSING else {"ok": False, "stderr": "dmidecode not found"})
-        )
+        info["lscpu"] = run_cmd("lscpu") if which("lscpu") else (not_found() if STRICT_MISSING else {"ok": False, "stderr": "lscpu not found"})
+        info["lspci"] = run_cmd("lspci -nnk || true") if which("lspci") else (not_found() if STRICT_MISSING else {"ok": False, "stderr": "lspci not found"})
+        info["dmidecode"] = run_cmd("dmidecode -t system || true") if which("dmidecode") else (not_found() if STRICT_MISSING else {"ok": False, "stderr": "dmidecode not found"})
     elif sysname == "darwin":
         info["system_profiler_hardware"] = run_cmd("system_profiler SPHardwareDataType")
         info["system_profiler_displays"] = run_cmd("system_profiler SPDisplaysDataType")
     elif sysname == "windows":
-        info["wmic_cpu"] = run_cmd(
-            "wmic cpu get name,NumberOfCores,NumberOfLogicalProcessors,MaxClockSpeed /format:list"
-        )
+        info["wmic_cpu"] = run_cmd("wmic cpu get name,NumberOfCores,NumberOfLogicalProcessors,MaxClockSpeed /format:list")
         info["wmic_bios"] = run_cmd("wmic bios get manufacturer,serialnumber,version /format:list")
         info["wmic_gpu"] = run_cmd("wmic path win32_VideoController get name /format:list")
     return info
@@ -600,16 +540,12 @@ def runtimes_info() -> dict[str, Any]:
     if which("java"):
         j = run_cmd("java -version")
         if (not j["ok"]) or _looks_like_java_missing(j.get("stderr", "")):
-            r["java_version"] = (
-                not_found() if STRICT_MISSING else {"ok": False, "stderr": "java not found"}
-            )
+            r["java_version"] = not_found() if STRICT_MISSING else {"ok": False, "stderr": "java not found"}
         else:
             r["java_version"] = {"ok": True, "stdout": j["stdout"], "stderr": j["stderr"]}
         r["java_home"] = os.environ.get("JAVA_HOME")
     else:
-        r["java_version"] = (
-            not_found() if STRICT_MISSING else {"ok": False, "stderr": "java not found"}
-        )
+        r["java_version"] = not_found() if STRICT_MISSING else {"ok": False, "stderr": "java not found"}
 
     # .NET
     if which("dotnet"):
@@ -617,9 +553,7 @@ def runtimes_info() -> dict[str, Any]:
         r["dotnet_sdks"] = run_cmd("dotnet --list-sdks")
         r["dotnet_runtimes"] = run_cmd("dotnet --list-runtimes")
     else:
-        r["dotnet_info"] = (
-            not_found() if STRICT_MISSING else {"ok": False, "stderr": "dotnet not found"}
-        )
+        r["dotnet_info"] = not_found() if STRICT_MISSING else {"ok": False, "stderr": "dotnet not found"}
 
     # Python (current + other shims)
     r["python_current"] = {
@@ -628,15 +562,11 @@ def runtimes_info() -> dict[str, Any]:
         "impl": platform.python_implementation(),
     }
     python3_path = shutil.which("python3")
-    if python3_path is not None and os.path.realpath(python3_path) != os.path.realpath(
-        sys.executable
-    ):
+    if python3_path is not None and os.path.realpath(python3_path) != os.path.realpath(sys.executable):
         r["python3_other"] = run_cmd("python3 -V")
         r["python3_path"] = python3_path
     python_path = shutil.which("python")
-    if python_path is not None and os.path.realpath(python_path) != os.path.realpath(
-        sys.executable
-    ):
+    if python_path is not None and os.path.realpath(python_path) != os.path.realpath(sys.executable):
         r["python_legacy"] = run_cmd("python -V")
         r["python_path"] = python_path
 
@@ -646,38 +576,24 @@ def runtimes_info() -> dict[str, Any]:
         if which("gem"):
             r["gem_version"] = run_cmd("gem -v")
         else:
-            r["gem_version"] = (
-                not_found() if STRICT_MISSING else {"ok": False, "stderr": "gem not found"}
-            )
+            r["gem_version"] = not_found() if STRICT_MISSING else {"ok": False, "stderr": "gem not found"}
     else:
-        r["ruby_version"] = (
-            not_found() if STRICT_MISSING else {"ok": False, "stderr": "ruby not found"}
-        )
+        r["ruby_version"] = not_found() if STRICT_MISSING else {"ok": False, "stderr": "ruby not found"}
 
     # Node.js (and npm/npx/yarn)
     if which("node"):
         r["node_version"] = run_cmd("node -v")
     else:
-        r["node_version"] = (
-            not_found() if STRICT_MISSING else {"ok": False, "stderr": "node not found"}
-        )
+        r["node_version"] = not_found() if STRICT_MISSING else {"ok": False, "stderr": "node not found"}
     if which("npm"):
         r["npm_version"] = run_cmd("npm -v")
-        r["npx_version"] = (
-            run_cmd("npx -v")
-            if which("npx")
-            else (not_found() if STRICT_MISSING else {"ok": False, "stderr": "npx not found"})
-        )
+        r["npx_version"] = run_cmd("npx -v") if which("npx") else (not_found() if STRICT_MISSING else {"ok": False, "stderr": "npx not found"})
     else:
-        r["npm_version"] = (
-            not_found() if STRICT_MISSING else {"ok": False, "stderr": "npm not found"}
-        )
+        r["npm_version"] = not_found() if STRICT_MISSING else {"ok": False, "stderr": "npm not found"}
     if which("yarn"):
         r["yarn_version"] = run_cmd("yarn -v")
     else:
-        r["yarn_version"] = (
-            not_found() if STRICT_MISSING else {"ok": False, "stderr": "yarn not found"}
-        )
+        r["yarn_version"] = not_found() if STRICT_MISSING else {"ok": False, "stderr": "yarn not found"}
 
     return r
 
@@ -691,19 +607,14 @@ def gpu_info() -> dict[str, Any]:
     out: dict[str, Any] = {}
 
     if sysname == "windows":
-        ps = (
-            'powershell -Command "Get-WmiObject Win32_VideoController | '
-            'Select-Object Name,DriverVersion,DriverDate | ConvertTo-Json"'
-        )
+        ps = 'powershell -Command "Get-WmiObject Win32_VideoController | Select-Object Name,DriverVersion,DriverDate | ConvertTo-Json"'
         out["win32_videocontroller"] = run_cmd(ps)
         out["dxdiag"] = run_cmd("dxdiag /t dxdiag.txt && type dxdiag.txt & del dxdiag.txt")
         return out
 
     if sysname == "linux":
         if which("nvidia-smi"):
-            out["nvidia_smi"] = run_cmd(
-                "nvidia-smi --query-gpu=name,driver_version,vbios_version --format=csv,noheader"
-            )
+            out["nvidia_smi"] = run_cmd("nvidia-smi --query-gpu=name,driver_version,vbios_version --format=csv,noheader")
         if which("glxinfo"):
             out["glxinfo_B"] = run_cmd("glxinfo -B")
         if which("lspci"):
@@ -749,9 +660,7 @@ def aggregate(opts: dict[str, Any]) -> dict[str, Any]:
 
     if opts["firewall"]:
         distro_info = data["basic"].get("distro")
-        data["firewall"] = firewall_rules(
-            firewall_prefer=opts["firewall_prefer"], distro_info=distro_info
-        )
+        data["firewall"] = firewall_rules(firewall_prefer=opts["firewall_prefer"], distro_info=distro_info)
 
     if opts["runtimes"]:
         data["runtimes"] = runtimes_info()

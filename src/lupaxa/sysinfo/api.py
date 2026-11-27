@@ -6,12 +6,7 @@ from dataclasses import fields, replace
 from typing import Any
 
 from .collectors import aggregate
-from .options import (
-    CollectOptions,
-    RedactOptions,
-    apply_profile_to_collect,
-    collect_options_to_aggregate_opts,
-)
+from .options import CollectOptions, RedactOptions, apply_profile_to_collect, collect_options_to_aggregate_opts
 from .redact import public_suffix_available, redact_data
 
 
@@ -30,12 +25,7 @@ def _merge_collect_options(opts: CollectOptions, kwargs: dict[str, Any]) -> Coll
     return opts
 
 
-def collect_report(
-    *,
-    collect: CollectOptions | None = None,
-    redact: RedactOptions | bool | None = None,
-    **kwargs: object,
-) -> dict[str, Any]:
+def collect_report(*, collect: CollectOptions | None = None, redact: RedactOptions | bool | None = None, **kwargs: object) -> dict[str, Any]:
     """Collect a system report, redacted by default.
 
     Extra keyword arguments override individual :class:`CollectOptions` fields;
@@ -56,10 +46,5 @@ def collect_report(
     if not redact_opts.enabled:
         return data
     return redact_data(
-        data,
-        enable=redact_opts.as_enable_map(),
-        extra=redact_opts.extra,
-        custom_files=redact_opts.custom_files,
-        custom_inline=redact_opts.custom_inline,
-        psl_aware=redact_opts.psl_aware,
+        data, enable=redact_opts.as_enable_map(), extra=redact_opts.extra, custom_files=redact_opts.custom_files, custom_inline=redact_opts.custom_inline, psl_aware=redact_opts.psl_aware
     )

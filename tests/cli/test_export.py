@@ -9,15 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from lupaxa.sysinfo.export import (
-    dumps_json,
-    dumps_xml,
-    dumps_yaml,
-    export_html,
-    save_json_file,
-    save_xml_file,
-    save_yaml_file,
-)
+from lupaxa.sysinfo.export import dumps_json, dumps_xml, dumps_yaml, export_html, save_json_file, save_xml_file, save_yaml_file
 
 
 class AddressFamily(IntEnum):
@@ -63,9 +55,7 @@ def test_yaml_export_converts_nested_int_enums(tmp_path: Path) -> None:
 
     assert yaml.safe_load(dumps_yaml(data)) == {"network": {"interfaces": [{"family": 2}]}}
     assert save_yaml_file(data, str(output)) is True
-    assert yaml.safe_load(output.read_text(encoding="utf-8")) == {
-        "network": {"interfaces": [{"family": 2}]}
-    }
+    assert yaml.safe_load(output.read_text(encoding="utf-8")) == {"network": {"interfaces": [{"family": 2}]}}
 
 
 def test_dumps_xml_basic_structure() -> None:

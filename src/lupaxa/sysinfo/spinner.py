@@ -11,12 +11,7 @@ from typing import IO
 class Spinner:
     """Animate a single-line progress indicator on a stream until stopped."""
 
-    def __init__(
-        self,
-        message: str = "Collecting data — this may take a while...",
-        stream: IO[str] | None = None,
-        interval: float = 0.08,
-    ) -> None:
+    def __init__(self, message: str = "Collecting data — this may take a while...", stream: IO[str] | None = None, interval: float = 0.08) -> None:
         self.message = message
         self.stream = stream or sys.stderr
         self.interval = interval

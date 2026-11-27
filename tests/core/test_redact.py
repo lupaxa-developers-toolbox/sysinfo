@@ -30,21 +30,13 @@ def _enable(**overrides: bool) -> dict[str, bool]:
 def test_emails_extra_ignored_when_emails_disabled() -> None:
     """Extra email entries are ignored while the email category is disabled."""
     data = {"basic": {}, "note": "contact admin@example.com please"}
-    out = redact_data(
-        data,
-        enable=_enable(emails=False),
-        extra={"emails": ["admin@example.com"]},
-    )
+    out = redact_data(data, enable=_enable(emails=False), extra={"emails": ["admin@example.com"]})
     assert "admin@example.com" in out["note"]
 
 
 def test_emails_extra_applied_when_emails_enabled() -> None:
     """Extra email entries are replaced once the email category is enabled."""
     data = {"basic": {}, "note": "contact admin@example.com please"}
-    out = redact_data(
-        data,
-        enable=_enable(emails=True),
-        extra={"emails": ["admin@example.com"]},
-    )
+    out = redact_data(data, enable=_enable(emails=True), extra={"emails": ["admin@example.com"]})
     assert "admin@example.com" not in out["note"]
     assert "REDACTED" in out["note"]
